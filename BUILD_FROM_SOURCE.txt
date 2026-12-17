@@ -1,0 +1,18 @@
+KCD2_Trainer_UI.exe - Build From Source (Open Source C# WPF Overlay)
+====================================================================
+Full source code is included right beside the binary: KCD2_Trainer_UI.cs
+
+What it does:
+- Optional external bilingual (EN/CN) F5 overlay panel that sends console
+  commands to the active Kingdom Come: Deliverance II window.
+- Plays the 15 bundled local WAV sound effects in sfx/ with camera-relative
+  3D spatial panning when [KCD2_SFX] log lines appear in kcd.log.
+- Bridges third-person camera scroll zoom & beam recoil shake when
+  KCD2_TPVCamera is installed.
+- Makes ZERO network connections, writes only language.txt next to itself.
+
+Build command on any Windows 10/11 PC (built-in .NET Framework 4.x compiler):
+  C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /optimize+ ^
+    /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll ^
+    /r:System.Xaml.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll ^
+    /out:KCD2_Trainer_UI.exe KCD2_Trainer_UI.cs
