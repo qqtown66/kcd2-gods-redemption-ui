@@ -78,6 +78,15 @@ if (Test-Path -LiteralPath $dstUi) {
     Write-Host ("  - " + (Msg "Removed Mods\cheat-ui" "已移除 Mods\cheat-ui")) -ForegroundColor Yellow
 }
 
+$BinDest = Join-Path $GameDir "Bin\Win64MasterMasterSteamPGO"
+$tpvIniPath = Join-Path $BinDest "KCD2_TPVCamera.ini"
+$tpvBakPath = Join-Path $BinDest "KCD2_TPVCamera.ini.godmod_bak"
+if (Test-Path -LiteralPath $tpvBakPath) {
+    Copy-Item -LiteralPath $tpvBakPath -Destination $tpvIniPath -Force
+    Remove-Item -LiteralPath $tpvBakPath -Force
+    Write-Host ("  - " + (Msg "Restored original KCD2_TPVCamera.ini from backup" "已从备份还原原始 KCD2_TPVCamera.ini")) -ForegroundColor Yellow
+}
+
 foreach ($extra in @("Steam_Launch_Option.txt", "Launch_F5_Trainer.bat", "Steam启动项_复制粘贴到Steam属性.txt", "启动F5修改器面板.bat")) {
     $p = Join-Path $GameDir $extra
     if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }

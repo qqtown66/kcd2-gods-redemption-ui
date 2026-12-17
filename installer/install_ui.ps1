@@ -14,8 +14,8 @@ if ([string]::IsNullOrWhiteSpace($Lang)) {
         $Lang = "en"
     } else {
         Write-Host "============================================================" -ForegroundColor Cyan
-        Write-Host "  KCD2: God's Redemption - F5 Overlay & 3D SFX Installer" -ForegroundColor Yellow
-        Write-Host "  天国：拯救2 · 上帝降临MOD - F5面板与3D音效一键安装程序" -ForegroundColor Yellow
+        Write-Host "  KCD2: God's Redemption - F5 Overlay & 3D SFX Installer (v1.0.1)" -ForegroundColor Yellow
+        Write-Host "  天国：拯救2 · 上帝降临MOD - F5面板与3D音效一键安装程序 (v1.0.1)" -ForegroundColor Yellow
         Write-Host "============================================================" -ForegroundColor Cyan
         Write-Host ""
         Write-Host "  Select Language / 请选择安装与 F5 面板语言:" -ForegroundColor White
@@ -99,7 +99,42 @@ function Browse-FolderDialog([string]$desc) {
     return ""
 }
 
-Write-Banner (Msg "God's Redemption - F5 Overlay & 3D SFX Installer (English)" "上帝降临 MOD - F5 悬浮面板与 3D 音效安装程序 (简体中文)")
+function Ensure-IniKeyToken([string[]]$lines, [string]$keyName, [string]$token) {
+    $changed = $false
+    $found = $false
+    $pattern = '^\s*' + [regex]::Escape($keyName) + '\s*=\s*(.*)$'
+    for ($i = 0; $i -lt $lines.Length; $i++) {
+        $ln = $lines[$i]
+        if ($ln.TrimStart().StartsWith(";") -or $ln.TrimStart().StartsWith("#")) { continue }
+        if ($ln -match $pattern) {
+            $found = $true
+            $val = $Matches[1].Trim()
+            $parts = @()
+            if (-not [string]::IsNullOrWhiteSpace($val)) {
+                $parts = @($val -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
+            }
+            $hasToken = $false
+            foreach ($p in $parts) {
+                if ($p.Equals($token, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    $hasToken = $true
+                    break
+                }
+            }
+            if (-not $hasToken) {
+                if ($parts.Count -eq 0) {
+                    $lines[$i] = "$keyName = $token"
+                } else {
+                    $lines[$i] = "$keyName = $token," + ($parts -join ",")
+                }
+                $changed = $true
+            }
+            break
+        }
+    }
+    return @{ Lines = $lines; Changed = $changed; Found = $found }
+}
+
+Write-Banner (Msg "God's Redemption - F5 Overlay & 3D SFX Installer v1.0.1 (English)" "上帝降临 MOD - F5 悬浮面板与 3D 音效安装程序 v1.0.1 (简体中文)")
 Write-Host ""
 
 if (-not (Test-Path -LiteralPath (Join-Path $SrcUiDir "KCD2_Trainer_UI.exe"))) {
@@ -163,7 +198,7 @@ $BinDest  = Join-Path $GameDir "Bin\Win64MasterMasterSteamPGO"
 if (-not (Test-Path -LiteralPath $ModsDest)) { New-Item -ItemType Directory -Path $ModsDest -Force | Out-Null }
 
 Write-Host ""
-Write-Host (Msg "[1/4] Checking Core Mod & Prerequisites..." "[1/4] 正在检测核心主包与前置模组...") -ForegroundColor Cyan
+Write-Host (Msg "[1/5] Checking Core Mod & Prerequisites..." "[1/5] 正在检测核心主包与前置模组...") -ForegroundColor Cyan
 
 $hasCore1 = (Test-Path -LiteralPath (Join-Path $ModsDest "cheat-superman\data\cheat-superman.pak"))
 $hasCore2 = (Test-Path -LiteralPath (Join-Path $ModsDest "redemption-review\data\redemption-review.pak"))
@@ -182,16 +217,17 @@ if ($hasCheat) {
     Write-Host ("         " + (Msg "Install from Nexus: https://www.nexusmods.com/kingdomcomedeliverance2/mods/114" "请从 N 网下载安装：https://www.nexusmods.com/kingdomcomedeliverance2/mods/114")) -ForegroundColor Yellow
 }
 
+$tpvIniPath = Join-Path $BinDest "KCD2_TPVCamera.ini"
 $hasTpv = (Test-Path -LiteralPath (Join-Path $BinDest "KCD2_TPVCamera.asi"))
 if ($hasTpv) {
-    Write-Host ("  [OK] " + (Msg "Recommended 'TPV Camera' detected (wheel zoom + beam recoil shake enabled!)." "已检测到推荐第三人称插件 TPV Camera（自动激活滚轮调距与震屏联动！）。")) -ForegroundColor Green
+    Write-Host ("  [OK] " + (Msg "Recommended 'TPV Camera' detected!" "已检测到推荐第三人称插件 TPV Camera！")) -ForegroundColor Green
 } else {
     Write-Host ("  [INFO] " + (Msg "Optional 'TPV Camera' not detected (first-person still works; TPV recommended)." "未检测到可选第三人称插件 TPV Camera（第一人称也可运行，装了效果更佳）。")) -ForegroundColor Gray
     Write-Host ("         " + (Msg "Recommended: https://www.nexusmods.com/kingdomcomedeliverance2/mods/3263" "推荐下载：https://www.nexusmods.com/kingdomcomedeliverance2/mods/3263")) -ForegroundColor Gray
 }
 
 Write-Host ""
-Write-Host (Msg "[2/4] Installing F5 Overlay & 15 Spatial WAV Sound Effects..." "[2/4] 正在安装 F5 悬浮面板与 15 条 3D 空间音效...") -ForegroundColor Cyan
+Write-Host (Msg "[2/5] Installing F5 Overlay & 15 Spatial WAV Sound Effects..." "[2/5] 正在安装 F5 悬浮面板与 15 条 3D 空间音效...") -ForegroundColor Cyan
 
 $DstUiDir = Join-Path $ModsDest "cheat-ui"
 if (Test-Path -LiteralPath $DstUiDir) {
@@ -205,7 +241,40 @@ Write-Host ("  + " + (Msg "Installed Mods\cheat-ui" "已安装 Mods\cheat-ui")) 
 Write-Host ("  + " + (Msg "F5 Overlay language set to: English (language.txt)" "F5 面板语言已设置为：简体中文 (language.txt)")) -ForegroundColor Green
 
 Write-Host ""
-Write-Host (Msg "[3/4] Generating Steam Launch Option & Copying to Clipboard..." "[3/4] 正在生成专属 Steam 启动项并复制到剪贴板...") -ForegroundColor Cyan
+Write-Host (Msg "[3/5] Configuring TPV Camera Bridge Keys (F5 Buttons + Wheel Zoom + Orbit)..." "[3/5] 正在配置第三人称相机联动热键（F5切视角 + 滚轮调距 + 自由环绕）...") -ForegroundColor Cyan
+
+if (Test-Path -LiteralPath $tpvIniPath) {
+    $tpvBakPath = Join-Path $BinDest "KCD2_TPVCamera.ini.godmod_bak"
+    $rawLines = [System.IO.File]::ReadAllLines($tpvIniPath, [System.Text.Encoding]::UTF8)
+    $anyChanged = $false
+    $bindings = @(
+        @{ Key = "ForceTPVKey";    Token = "F13" },
+        @{ Key = "ForceFPVKey";    Token = "F14" },
+        @{ Key = "ZoomInKey";      Token = "F15" },
+        @{ Key = "ZoomOutKey";     Token = "F16" },
+        @{ Key = "OrbitToggleKey"; Token = "End" }
+    )
+    foreach ($b in $bindings) {
+        $res = Ensure-IniKeyToken -lines $rawLines -keyName $b.Key -token $b.Token
+        $rawLines = $res.Lines
+        if ($res.Changed) { $anyChanged = $true }
+    }
+    if ($anyChanged) {
+        if (-not (Test-Path -LiteralPath $tpvBakPath)) {
+            Copy-Item -LiteralPath $tpvIniPath -Destination $tpvBakPath -Force
+            Write-Host ("  + " + (Msg "Backed up original KCD2_TPVCamera.ini -> KCD2_TPVCamera.ini.godmod_bak" "已备份原配置 KCD2_TPVCamera.ini -> KCD2_TPVCamera.ini.godmod_bak")) -ForegroundColor Gray
+        }
+        [System.IO.File]::WriteAllLines($tpvIniPath, $rawLines, (New-Object System.Text.UTF8Encoding($false)))
+        Write-Host ("  + " + (Msg "Wired F13/F14 (F5 TPV buttons), F15/F16 (scroll wheel zoom) & End (orbit) into KCD2_TPVCamera.ini (your existing keys kept intact!)" "已无损补全 KCD2_TPVCamera.ini 联动热键 (F13/F14/F15/F16/End)，原有按键完整保留！")) -ForegroundColor Green
+    } else {
+        Write-Host ("  = " + (Msg "KCD2_TPVCamera.ini already has F13/F14/F15/F16/End bridge keys configured." "KCD2_TPVCamera.ini 已包含完整联动热键，无需修改。")) -ForegroundColor Green
+    }
+} else {
+    Write-Host ("  - " + (Msg "KCD2_TPVCamera.ini not found (skipped; re-run Install_F5_Overlay.bat later if you install TPV Camera)." "未找到 KCD2_TPVCamera.ini，已跳过（以后若安装第三人称相机，重新双击本脚本即可自动配置联动）。")) -ForegroundColor Gray
+}
+
+Write-Host ""
+Write-Host (Msg "[4/5] Generating Steam Launch Option & Copying to Clipboard..." "[4/5] 正在生成专属 Steam 启动项并复制到剪贴板...") -ForegroundColor Cyan
 
 $TrainerExe = Join-Path $DstUiDir "KCD2_Trainer_UI.exe"
 $SteamLaunchArg = "`"$TrainerExe`" --launch %command% -devmode"
@@ -285,7 +354,7 @@ if (-not $Quiet) {
 Write-Host ("  + " + (Msg "Saved to: $SteamTxtPath" "已生成：$SteamTxtPath")) -ForegroundColor Green
 
 Write-Host ""
-Write-Host (Msg "[4/4] Verifying 17-point Overlay & SFX Integrity..." "[4/4] 正在校验 17 项面板与音效文件完整性...") -ForegroundColor Cyan
+Write-Host (Msg "[5/5] Verifying 17-point Overlay & SFX Integrity..." "[5/5] 正在校验 17 项面板与音效文件完整性...") -ForegroundColor Cyan
 
 $requiredFiles = @(
     "Mods\cheat-ui\KCD2_Trainer_UI.exe",
